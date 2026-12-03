@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENLISTED Combat Personality Analysis</title>
+<style>
+/* ===== 기본 색상 ===== */
+:root{--bg:#15170f;--panel:#23271a;--olive:#4b5320;--khaki:#c3b091;--paper:#d9cba3;--ink:#25221a;--red:#8f2d1f;--line:#6b6a4a;--amber:#e0b04a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background-color:var(--bg);color:var(--paper);line-height:1.65;word-break:keep-all;overflow-wrap:anywhere;
+  font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  /* 작전 지도 격자 */
+  background-image:linear-gradient(rgba(195,176,145,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(195,176,145,.07) 1px,transparent 1px),radial-gradient(ellipse at 20% 20%,rgba(75,83,32,.55),transparent 55%),radial-gradient(ellipse at 85% 75%,rgba(75,83,32,.4),transparent 50%);
+  background-size:44px 44px,44px 44px,100% 100%,100% 100%;background-attachment:fixed}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+.screen{display:none}.screen.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mono{font-family:"Courier New",Consolas,monospace;letter-spacing:.12em}
+/* 낡은 종이 */
+.paper{color:var(--ink);background-color:var(--paper);border:1px solid #8a7b55;border-radius:3px;padding:26px 22px;box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 0 70px rgba(100,76,30,.38);
+  background-image:radial-gradient(circle at 12% 18%,rgba(120,90,40,.17),transparent 22%),radial-gradient(circle at 88% 72%,rgba(120,90,40,.2),transparent 28%),repeating-linear-gradient(0deg,rgba(80,60,20,.035) 0 1px,transparent 1px 4px)}
+button{font:inherit;cursor:pointer;border-radius:3px;min-height:48px;padding:10px 20px;border:2px solid var(--khaki);background:var(--panel);color:var(--paper);font-weight:700;transition:transform .12s,background .15s}
+button:hover:not(:disabled){background:var(--olive)}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.primary{background:var(--olive)}
+/* 시작 화면 */
+#start{text-align:center;padding-top:7vh}
+#start h1{font-size:clamp(3rem,13vw,6.4rem);letter-spacing:.12em;font-family:Impact,"Arial Black",sans-serif;color:var(--paper);text-shadow:4px 4px 0 #000;line-height:1.1}
+#start h2{font-size:clamp(.8rem,3.4vw,1.35rem);color:var(--amber);border-block:2px solid var(--line);padding:8px 0;margin:6px 0 22px}
+#start p.sub{font-size:clamp(1.05rem,4vw,1.4rem);margin-bottom:30px}
+#startBtn{font-size:1.25rem;padding:14px 54px;border-width:3px}
+.brief{margin:38px auto 0;max-width:620px;text-align:left}
+.stamp{display:inline-block;border:3px double var(--red);color:var(--red);font-weight:900;padding:2px 12px;transform:rotate(-4deg);font-size:.9rem}
+.radar-ring{width:92px;height:92px;margin:0 auto 18px;border-radius:50%;border:2px solid var(--khaki);position:relative;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 14px,rgba(195,176,145,.35) 15px 16px)}
+.radar-ring::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(224,176,74,.65),transparent 70deg);animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 테스트 화면 */
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;color:var(--khaki)}
+.bar{height:14px;border:1px solid var(--khaki);background:#0c0d08;padding:2px;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(135deg,var(--amber) 0 8px,#b98a2c 8px 16px);transition:width .35s}
+#qText{font-size:clamp(1.15rem,4.3vw,1.55rem);margin:8px 0 6px}
+#qDetail{border-left:4px solid var(--red);padding-left:10px;margin-bottom:16px;font-size:.95rem}
+#chapter{color:var(--amber);font-weight:800;margin-bottom:4px}
+.options{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:rgba(255,248,220,.5);color:var(--ink);border:1px solid #8a7b55;border-left:8px solid var(--olive);font-weight:500;padding:12px 14px}
+.opt:hover:not(:disabled){background:rgba(255,248,220,.95)}
+.opt b{flex:0 0 30px;height:30px;display:grid;place-items:center;border:1px solid var(--ink);font-family:"Courier New",monospace}
+.opt.sel,.opt.sel:hover:not(:disabled){background:var(--olive);color:#fff5d6;border-color:#1d210c;border-left-color:var(--amber);box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.opt.sel b{background:var(--amber);color:#000}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.nav button{flex:1 1 130px}
+.auto{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:.9rem;min-height:44px}
+.auto input{width:20px;height:20px}
+/* 결과 화면 */
+.report>section{margin-top:18px}
+.cover{text-align:center;border:4px double var(--ink)}
+.cover h2{font-size:clamp(2.1rem,9vw,3.8rem);line-height:1.2;margin:6px 0}
+.grade{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;border:5px double var(--red);color:var(--red);font:900 2.8rem Georgia,serif;transform:rotate(-8deg);margin:12px;animation:slam .5s ease .2s both}
+@keyframes slam{from{opacity:0;transform:scale(2.4) rotate(8deg)}}
+h3{font-size:1.15rem;border-bottom:2px solid var(--ink);padding-bottom:5px;margin-bottom:14px}
+h4{font-size:1.05rem}
+.tags span{display:inline-block;border:1px solid var(--ink);padding:2px 10px;margin:3px;font-size:.88rem;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.meter{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:.86rem;margin:5px 0}
+.meter div{height:10px;background:rgba(0,0,0,.13)}
+.meter i{display:block;height:100%;background:var(--olive)}
+svg.chart{width:100%;max-width:340px;height:auto;display:block;margin:0 auto}
+.squad{border:1px solid #7d6e48;background:rgba(255,248,220,.45);margin-bottom:12px}
+.squad header{background:var(--olive);color:#fff5d6;padding:8px 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
+.squad dl{padding:10px 12px;display:grid;grid-template-columns:90px 1fr;gap:5px 10px;font-size:.94rem}
+.squad dt{font-weight:800}
+ul,ol{padding-left:20px}li{margin-bottom:5px}
+.note{font-size:.84rem;opacity:.85;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000;color:var(--amber);padding:10px 18px;border:1px solid var(--amber);opacity:0;pointer-events:none;transition:opacity .25s;width:max-content;max-width:92vw}
+#toast.on{opacity:1}
+#manual{width:100%;height:180px;margin-top:12px;display:none}
+@media(max-width:640px){.two{grid-template-columns:1fr}.paper{padding:20px 14px}.squad dl{grid-template-columns:1fr}.squad dd{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<!-- 시작 화면 -->
+<section id="start" class="screen on">
+  <div class="radar-ring" aria-hidden="true"></div>
+  <h1>ENLISTED</h1>
+  <h2 class="mono">COMBAT PERSONALITY ANALYSIS</h2>
+  <p class="sub">당신은 어떤 전장에서 가장 뛰어난 병사인가?</p>
+  <button id="startBtn" class="primary">시작하기</button>
+  <div class="paper brief">
+    <span class="stamp">작전 브리핑</span>
+    <p style="margin-top:12px">전투 상황 <b id="qCount"></b>개에 답하면 12개 병과와 10가지 전투 성향을 분석해 <b>추천 병과와 분대 편성</b>을 보고합니다. 6개 장으로 나뉘며 약 8분 걸립니다. 정답은 없습니다. 평소 실제로 하는 행동을 고르세요.</p>
+    <p class="note">팬이 만든 비공식 테스트이며 Gaijin Entertainment, Darkflow Software와 관련이 없습니다.</p>
+  </div>
+</section>
+
+<!-- 테스트 화면 -->
+<section id="test" class="screen">
+  <p id="chapter"></p>
+  <div class="status mono"><span id="qNum"></span><span id="qDone"></span></div>
+  <div class="bar" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" id="progress"><i id="fill"></i></div>
+  <div class="paper">
+    <span class="stamp" id="qTag"></span>
+    <h2 id="qText" tabindex="-1"></h2>
+    <p id="qDetail"></p>
+    <div class="options" id="options"></div>
+  </div>
+  <div class="nav">
+    <button id="prevBtn">◀ 이전 질문</button>
+    <button id="resetBtn">처음부터</button>
+    <button id="nextBtn" class="primary">다음 질문 ▶</button>
+  </div>
+  <label class="auto"><input type="checkbox" id="autoNext" checked> 선택하면 자동으로 다음 질문으로 이동</label>
+</section>
+
+<!-- 결과 화면 -->
+<section id="result" class="screen">
+  <div class="report" id="report"></div>
+  <div class="nav">
+    <button id="copyBtn" class="primary">결과 복사</button>
+    <button id="saveBtn" class="primary">텍스트 파일 저장</button>
+    <button id="reviewBtn">◀ 답변 수정</button>
+    <button id="againBtn">다시 시작</button>
+  </div>
+  <textarea id="manual" readonly aria-label="결과 텍스트"></textarea>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* ===== 1. 성향 10종 =====
+   A 공격성, D 방어력, S 지원, T 전술 판단, M 기동성,
+   L 장거리, E 건설·공병, V 기갑전, P 항공전, W 팀플레이 */
+const TRAITS = {A:"공격성",D:"방어력",S:"지원 능력",T:"전술적 판단",M:"기동성",L:"장거리 선호",E:"건설·공병",V:"기갑전 선호",P:"항공전 선호",W:"팀플레이"};
+const KEYS = Object.keys(TRAITS);
+
+/* ===== 2. 병과 데이터 (w: 병과별 성향 가중치) ===== */
+const CLASSES = {
+ri:{name:"소총병",en:"Rifleman",w:{D:2,T:2,L:2,W:2,M:1,A:1},
+ desc:"상황을 가리지 않는 전장의 척추입니다. 중거리에서 침착하게 교전하고, 필요하면 거점에 들어가고, 아군의 빈틈을 메웁니다.",
+ pros:["중거리 교전에서 안정적","공격과 수비 어느 쪽에도 투입 가능","분대 운용의 기본기를 살리기 좋음"],
+ cons:["실내 근접전에서는 자동화기에 밀리기 쉬움","기갑 대응 수단이 제한적","특화 임무는 다른 분대에 의존"],
+ style:"중거리에 자리를 잡고 거점 진입로를 통제하세요. AI 분대원은 엄폐물에 배치해 화력을 겹치게 합니다."},
+as:{name:"돌격병",en:"Assaulter",w:{A:3,M:3,W:1,T:1},
+ desc:"문을 열고 먼저 들어가는 사람입니다. 속도와 근접 화력으로 거점의 주도권을 빼앗는 데 강합니다.",
+ pros:["근접전과 실내 소탕에 강함","거점 점령 속도를 끌어올림","측면 우회로 전선을 흔듦"],
+ cons:["개활지와 장거리 교전에 취약","혼자 앞서면 분대가 순식간에 소모됨","재투입 지점이 없으면 공세가 끊김"],
+ style:"연막과 수류탄으로 진입로를 만든 뒤 측면에서 들어가세요. 돌입 전에 재투입 지점부터 확보합니다."},
+mg:{name:"기관총사수",en:"Machine Gunner",w:{D:3,S:2,T:1,L:1,W:1},
+ desc:"한 길목을 맡으면 아무도 지나가지 못하게 하는 화력의 기둥입니다. 위치 선정이 곧 전과입니다.",
+ pros:["지속 사격으로 진입로 봉쇄","거점 방어에서 높은 존재감","아군 돌격의 엄호 가능"],
+ cons:["이동하면서 대응하기 어려움","위치가 드러나면 저격과 박격포의 표적","측면과 후방 기습에 취약"],
+ style:"거점 정면이 아니라 진입로를 비스듬히 보는 위치에 거치하고, 몇 차례 사격한 뒤 자리를 바꾸세요."},
+sn:{name:"저격수",en:"Sniper",w:{L:4,T:2,D:1},
+ desc:"기다릴 줄 아는 관찰자입니다. 먼 거리에서 핵심 목표를 골라 제거하고 적의 움직임을 먼저 읽습니다.",
+ pros:["장거리 핵심 표적 제거","적 이동과 집결 파악","직접 소모가 적은 교전"],
+ cons:["거점 점령 기여가 낮아지기 쉬움","근접 기습에 취약","한자리에 오래 있으면 역저격 위험"],
+ style:"높거나 은폐된 곳에서 기관총사수·무전병 같은 핵심 적부터 노리고, 몇 발 뒤에는 이동하세요."},
+en:{name:"공병",en:"Engineer",w:{E:4,D:2,S:2,T:1,W:1},
+ desc:"전장의 모양을 바꾸는 설계자입니다. 재투입 지점, 탄약 상자, 방어시설로 팀 전체가 더 오래 싸우게 만듭니다.",
+ pros:["재투입 지점으로 공세와 방어를 유지","거점 요새화","대전차포·대공포 등 거치 화기 구축"],
+ cons:["건설 중에는 무방비","개인 전과가 눈에 덜 띔","시설이 파괴되면 다시 투자해야 함"],
+ style:"교전 시작 전에 재투입 지점 → 탄약 상자 → 방어시설 순으로 짓고, 재투입 지점은 눈에 띄지 않게 두세요."},
+at:{name:"대전차병",en:"Anti-Tank",w:{V:3,D:1,T:2,M:1,W:1},
+ desc:"적 전차 소리를 들으면 눈빛이 달라지는 사냥꾼입니다. 약점과 각도를 계산해 기갑 위협을 끊습니다.",
+ pros:["적 기갑의 진격 저지","매복으로 큰 전세 변화","보병이 전차를 걱정하지 않게 해줌"],
+ cons:["보병 다수와의 교전에 불리","재장전 중 빈틈","발사 위치가 쉽게 노출됨"],
+ style:"전차의 측면과 후면을 볼 수 있는 길목에서 매복하고, 발사 후에는 바로 엄폐해 위치를 옮기세요."},
+fl:{name:"화염방사병",en:"Flametrooper",w:{A:4,D:1,M:1},
+ desc:"막힌 거점을 뚫는 해결사입니다. 건물과 참호처럼 좁은 곳에서 압도적인 압박을 줍니다.",
+ pros:["건물·참호 소탕에 특화","적의 방어선을 심리적으로 흔듦","거점 탈환의 결정타"],
+ cons:["사거리가 매우 짧음","접근 전에 쓰러지기 쉬움","좁은 곳에서 아군 피해에 주의 필요"],
+ style:"개활지는 피하고 엄폐물과 연막을 따라 접근한 뒤, 창문과 문 안쪽을 짧게 끊어 분사하세요."},
+mo:{name:"박격포병",en:"Mortarman",w:{L:3,S:2,T:2,D:1},
+ desc:"보이지 않는 곳에서 전선을 정리하는 포수입니다. 적의 집결지를 예측해 공격을 시작 전에 꺾습니다.",
+ pros:["엄폐물 뒤의 적 타격","적 집결과 재투입 흐름 방해","공세 전 화력 준비"],
+ cons:["조준 중 주변 경계가 어려움","근접 방어가 약함","사격 위치를 역추적당할 수 있음"],
+ style:"지도 표시를 확인하며 거점 진입로와 집결지에 사격하고, 호위 병사를 곁에 두세요."},
+tk:{name:"전차병",en:"Tank Crew",w:{V:4,A:1,D:1,T:1},
+ desc:"강철 안에서 전선을 밀어붙이는 기갑 지휘관입니다. 장갑과 화력, 위치 선정으로 보병의 길을 엽니다.",
+ pros:["강력한 직사 화력","적 보병과 방어시설 압박","아군 진격의 방패"],
+ cons:["좁은 시가지에서 근접 공격에 취약","대전차병·대전차포·공격기에 노출","보병 지원 없이 깊이 들어가면 고립"],
+ style:"차체를 숨기고 포탑 위주로 노출하며, 아군 보병과 보조를 맞춰 거점 외곽에서 지원하세요."},
+pi:{name:"조종사",en:"Pilot",w:{P:5,M:2,A:1},
+ desc:"전장을 위에서 읽는 사냥꾼입니다. 빠른 판단으로 적 항공기와 지상 목표를 노립니다.",
+ pros:["먼 목표까지 빠르게 도달","전차와 집결지 타격","제공권 확보"],
+ cons:["거점을 직접 점령할 수 없음","대공포와 적 전투기에 취약","조종 숙련이 필요"],
+ style:"상황에 따라 전투기와 공격기를 골라 쓰고, 한 번 공격한 뒤 이탈해 같은 경로로 재진입하지 마세요."},
+ra:{name:"무전병",en:"Radio Operator",w:{T:4,S:3,L:1,W:2},
+ desc:"전장 전체를 보는 조율자입니다. 적절한 순간의 포격 요청 하나로 공세의 흐름을 바꿉니다.",
+ pros:["포격 지원으로 적 집결 분쇄","연막 등으로 진격로 지원(업그레이드에 따라)","전황 판단을 직접 전과로 전환"],
+ cons:["지원 요청에 대기 시간이 있음","잘못된 좌표는 아군에게 피해","직접 교전 화력은 평범"],
+ style:"전선 약간 뒤의 안전한 위치에서 지도를 살피고, 적이 몰리는 순간에 맞춰 지원을 요청하세요."},
+me:{name:"의무병",en:"Medic",w:{S:4,W:4,D:1},
+ desc:"전선이 무너지지 않게 붙잡는 사람입니다. 치료와 구급 상자로 분대의 지속력을 책임집니다.",
+ pros:["분대와 아군의 생존력 향상","구급 상자로 장기전 유지","팀 공세의 지속 시간 증가"],
+ cons:["단독 교전 능력이 제한적","무리한 구조 중 함께 당할 위험","전과가 눈에 덜 띔"],
+ style:"선두 바로 뒤를 따라가며 엄폐된 곳에 구급 상자를 놓고, 안전을 확인한 뒤 치료하세요."}
+};
+
+/* ===== 3. 분대 데이터 (구성은 예시: 실제 슬롯은 분대·진영·업그레이드에 따라 다름) ===== */
+const SQUADS = {
+ri:{name:"소총 분대",comp:"소총병 중심 + 가능한 슬롯에 기관총사수·공병 등 특기병 1~2명",mission:"거점 점령과 유지, 중거리 교전",role:"주력 전선"},
+as:{name:"돌격 분대",comp:"돌격병 중심 + 가능한 슬롯에 특기병(화염방사병·대전차병 등) 1명",mission:"거점 돌입, 실내 소탕, 측면 공격",role:"공격의 선봉"},
+mg:{name:"기관총 분대",comp:"기관총사수 1명 이상 + 소총병",mission:"진입로 봉쇄와 엄호 사격",role:"화력 거점"},
+sn:{name:"저격 분대",comp:"저격수 중심의 소수 편성 + 호위 병력(슬롯이 있을 때)",mission:"장거리 관측과 핵심 표적 제거",role:"원거리 감시"},
+en:{name:"공병 분대",comp:"공병 2명 이상 + 소총병 또는 특기병",mission:"재투입 지점·탄약 상자·방어시설 구축",role:"전선 유지 기반"},
+at:{name:"대전차 분대",comp:"대전차병 중심 + 소총병·돌격병 호위",mission:"적 전차와 장갑차 저지",role:"대기갑 방패"},
+fl:{name:"화염방사 분대",comp:"화염방사병 1~2명 + 돌격병·소총병 호위",mission:"건물·참호 소탕",role:"돌파구 개척"},
+mo:{name:"박격포 분대",comp:"박격포병 1~2명 + 소총병 호위",mission:"간접 사격으로 적 집결지 타격",role:"후방 화력 지원"},
+tk:{name:"전차 승무원 분대",comp:"전차병(차량의 승무원 수에 맞춤) + 전차 1대",mission:"기갑 돌파와 직사 화력 지원",role:"기갑 주력"},
+pi:{name:"항공 분대 (전투기/공격기)",comp:"전투기 조종사 또는 공격기 조종사 + 해당 항공기",mission:"제공권 확보 또는 지상 목표 타격",role:"공중 지원"},
+ra:{name:"무전 분대",comp:"무전병 1~3명 + 의무병 또는 대전차병 최대 1명(해당 슬롯이 있는 경우)",mission:"포격 지원 요청과 전황 대응",role:"화력 지휘"},
+me:{name:"의무 분대",comp:"의무병 중심 + 소총병·돌격병 호위",mission:"치료와 구급 상자 보급",role:"지속력 지원"}
+};
+/* 주력 병과를 보완하는 분대 우선순위 */
+const PARTNERS = {
+ri:["en","as","tk","mg","at"], as:["en","fl","tk","ra","me"], mg:["en","as","at","tk","mo"],
+sn:["as","en","ra","tk","at"], en:["as","mg","tk","at","mo"], at:["en","as","tk","ri","mg"],
+fl:["as","en","tk","me","ra"], mo:["en","as","tk","mg","at"], tk:["en","as","at","ri","pi"],
+pi:["en","as","at","ri","ra"], ra:["en","as","tk","mg","at"], me:["as","en","tk","ri","mg"]
+};
+const ROSTER_WHY = {
+ri:"어떤 상황에도 투입할 수 있는 안정적인 전력", as:"거점을 실제로 빼앗을 돌입 전력", mg:"점령한 거점을 지킬 지속 화력",
+sn:"먼 거리의 위협을 처리할 눈", en:"재투입 지점과 방어시설로 전선을 유지", at:"적 기갑에 대비한 보험",
+fl:"실내에 버티는 적을 몰아낼 수단", mo:"엄폐 뒤의 적을 흔들 간접 화력", tk:"보병의 진격을 열어 줄 기갑 전력",
+pi:"먼 목표를 타격할 공중 전력", ra:"결정적 순간의 포격 지원", me:"장기 교전의 생존력 확보"
+};
+
+/* 커뮤니티 가이드에서 정리한 실전 팁 (패치에 따라 달라질 수 있음) */
+const TIPS = {
+ri:["적·전차를 V키로 표시해 팀과 정보를 나누세요","중앙 돌파보다 좌우 측면 접근을 먼저 시도하세요"],
+as:["돌입 전 재투입 지점을 거점에서 약 70~80m, 엄폐물 뒤에 두면 좋다는 의견이 있습니다","AI 분대는 넓은 대형(Y+Q)으로 한 번에 쓰러지는 것을 줄이세요"],
+mg:["X키로 AI 분대에 바라보는 지점의 방어를 지시하세요","거점 안에만 머물지 말고 바깥에서 진입로를 보세요"],
+sn:["발견한 적 집결지와 전차를 V키로 표시하세요","저격에만 머물지 말고 적 재투입 지점 위치도 살피세요"],
+en:["재투입 지점은 짓기 전에 R키로 방향을 맞추세요. 아군이 그 방향을 보고 나옵니다","모래주머니는 재투입 지점에 바짝 붙이지 말고 약 10m 띄우라는 조언이 있습니다","방어 때는 거점 뒤 약 40~50m의 재투입 지점도 고려하세요"],
+at:["전차 궤도를 폭약으로 끊어 발을 묶으세요","중전차는 폭약을 차체 아래에 두어야 할 수 있습니다"],
+fl:["개활지에서는 연막 지원을 받고 접근하세요","측면 건물을 거쳐 진입하세요"],
+mo:["적 재투입 지점이 있을 만한 거점 뒤편을 노려 보세요","탄약 상자를 지어 줄 공병과 함께 움직이세요"],
+tk:["거점 바깥에서 아군 보병과 보조를 맞추세요","궤도 근처로 접근하는 적 폭약병을 경계하세요"],
+pi:["커뮤니티 가이드의 목표 우선순위: 적기, 전차, 장갑차, 보병 순","적 항공기 출현 방향을 지도에서 미리 예상하세요"],
+ra:["포격은 거점보다 약간 뒤를 노리면 적 증원을 끊기 좋습니다","개활지를 건널 때는 연막을 활용하세요"],
+me:["분대원 AI는 X키로 안전한 지점에 두세요","구급 상자는 재투입 지점 근처의 엄폐된 곳이 유용합니다"]
+};
+
+/* ===== 4. 전투 성향 10종 ===== */
+const STYLES = {
+assault:{name:"공격적인 돌격형",w:{A:3,M:2},plan:["연막으로 접근로를 가리고 두 방향에서 진입","돌입 전에 거점 가까이에 재투입 지점 확보","점령 직후 다음 위치로 밀지, 지킬지 즉시 결정"]},
+hold:{name:"방어적인 거점 수비형",w:{D:4,E:1,W:1},plan:["진입로마다 서로 겹치는 사격 각도 만들기","거점 안과 바깥에 병력을 나눠 배치","포격이 오면 잠시 흩어졌다가 복귀"]},
+long:{name:"장거리 지원형",w:{L:4,S:1},plan:["시야가 긴 위치를 두 곳 이상 정해 번갈아 사용","적 재투입 흐름과 집결지를 우선 타격","근접 위협에 대비해 호위 병력 유지"]},
+command:{name:"전술적 지휘형",w:{T:4,W:1,S:1},plan:["지도를 자주 확인해 전선의 빈틈 파악","분대를 상황에 맞춰 교체 투입","팀 공격 타이밍에 맞춰 지원 화력 요청"]},
+build:{name:"건설 및 방어시설 구축형",w:{E:5,D:1},plan:["전투 초반에 재투입 지점 우선 설치","거점의 취약한 방향부터 장애물 배치","전선이 이동하면 시설도 미리 다음 거점에 구축"]},
+antitank:{name:"대전차 및 기갑 대응형",w:{V:2,D:2,T:2},plan:["적 전차의 예상 경로에서 측면 매복","대전차병·대전차포·폭약을 함께 활용","전차를 처치한 뒤 즉시 위치 변경"]},
+armor:{name:"기갑전 중심형",w:{V:4,A:2},plan:["지형 뒤에 차체를 숨기고 교전","아군 보병과 함께 움직여 근접 위협 차단","한 위치에서 오래 쏘지 않고 각도 변경"]},
+air:{name:"항공 지원 중심형",w:{P:6,M:1},plan:["대공 위협을 파악한 뒤 진입 경로 선택","아군이 진격하는 거점의 적을 우선 타격","재보급이 필요하면 무리하지 말고 복귀"]},
+team:{name:"팀플레이 및 지원형",w:{S:3,W:4},plan:["아군이 몰리는 공세 방향에 합류","탄약·치료·재투입 지점 중 부족한 것부터 보충","혼자 앞서지 않고 아군 속도에 맞추기"]}
+};
+const BALANCED = {name:"다목적 균형형",plan:["전황을 보고 공격 분대와 방어 분대를 교체","라인업에 공병·대전차·항공 또는 기갑을 고루 편성","팀에 없는 역할을 먼저 채우기"]};
+
+/* ===== 5. 질문 [장, 태그, 질문, 상황, [선택지, 성향점수, 병과점수]] ===== */
+const QUESTIONS = [
+["1장 · 출격 준비", "라인업", "분대 슬롯을 짜는 중입니다. 가장 먼저 채우는 자리는?", "나머지는 이 선택에 맞춰 고릅니다.", [["거점에 뛰어들 돌격 분대", "A3 M2", "as3"], ["재투입 지점을 책임질 공병 분대", "E3 W3", "en3"], ["전장을 밀어 줄 전차", "V4 A1", "tk3"], ["하늘을 맡을 항공기", "P4", "pi3"], ["길목을 틀어막을 기관총 분대", "D3 S1", "mg3"]]],
+["1장 · 출격 준비", "특기병 한 자리", "분대에 빈 특기병 자리가 하나 남았습니다.", "이번 맵은 시가지와 개활지가 섞여 있습니다.", [["무전병", "T3 S2 W1", "ra3"], ["대전차병", "V3 T1 D1", "at3"], ["공병", "E3 W2", "en3"], ["저격수", "L3 T1", "sn3"], ["화염방사병", "A3 D1", "fl3"], ["의무병", "S3 W2", "me3"]]],
+["1장 · 출격 준비", "장비 점검", "추가 장비 칸에 무엇을 챙기겠습니까?", "무게 때문에 전부 가져갈 수는 없습니다.", [["연막탄", "T3 M1 W2", "ra1 as1 me1"], ["폭약", "V2 A1 M2", "at2 as1"], ["구급 키트", "S3 W2", "me3"], ["탄약 상자와 건설 도구", "E2 S2 W1", "en2 mg1"], ["추가 탄약", "D2 L2", "ri2 mg1 sn1"]]],
+["1장 · 출격 준비", "맵 확인", "로딩 화면에서 지도를 볼 때 눈이 먼저 가는 곳은?", "아직 교전 전입니다.", [["거점 안 건물의 출입구", "A2 T1", "as2 fl1"], ["재투입 지점을 숨길 엄폐 지형", "E3 T2", "en3"], ["길게 뻗은 사선과 고지", "L3 T1", "sn2 mg1"], ["전차가 지나갈 도로", "V2 T2", "at2 tk1"], ["비행장과 공중 접근로", "P3 T1", "pi3"]]],
+["1장 · 출격 준비", "협동 방식", "팀원들과 어떻게 움직이는 편인가요?", "음성 대화 없이 지도 표시만 쓸 수 있습니다.", [["적 위치를 계속 표시해 알려 준다", "T3 W3 L1", "ra2 sn1"], ["아군이 부족한 역할을 채운다", "W4 S2", "me1 en1 ri1"], ["내가 먼저 움직이면 따라온다", "A3 M1", "as2"], ["맡은 위치를 말없이 책임진다", "D3 L1", "mg2 ri1"], ["내 차량이나 기체로 판을 만든다", "V2 P2", "tk2 pi2"]]],
+["1장 · 출격 준비", "패배 후 재도전", "직전 판을 완패했습니다. 다음 판에 바꿀 것은?", "패인은 한 가지가 아니었습니다.", [["재투입 지점을 더 일찍, 더 많이", "E3 W2 T1", "en3"], ["기갑 대응 수단 보강", "V2 D2 T1", "at3"], ["돌입 타이밍과 우회로", "A2 M3 T1", "as3"], ["지원 화력 요청 시점", "T3 S2", "ra2 mo2"], ["분대원 생존 관리", "S3 W2 D1", "me3"]]],
+["2장 · 공세", "전투 개시", "매치가 시작됐습니다. 가장 먼저 하는 일은?", "공격 측이며 첫 거점은 아직 비어 있습니다.", [["첫 거점으로 전력 질주한다", "A3 M2", "as3 fl1"], ["공격로 옆 엄폐물 뒤에 재투입 지점부터 짓는다", "E3 S1 W2", "en3"], ["전차를 타고 유리한 길목을 선점한다", "V3 T1", "tk3"], ["항공기를 띄워 상공을 장악한다", "P3 M1", "pi3"], ["시야가 트인 고지대를 찾아간다", "L3 T1", "sn2 mg1 mo1"]]],
+["2장 · 공세", "거점 공격", "적이 큰 건물 안에서 거점을 완강히 지키고 있습니다.", "정문은 기관총이 보고 있습니다.", [["옆 창문으로 접근해 불길을 밀어 넣는다", "A3 D1", "fl3"], ["연막을 치고 다른 입구로 돌입한다", "A2 M2 T1", "as3"], ["무전으로 거점 뒤편에 포격을 요청한다", "T3 S2", "ra3"], ["박격포로 증원이 오는 길을 끊는다", "L2 T2 S1", "mo3"], ["맞은편에서 창가의 적을 억제한다", "D2 S2 W1", "mg3 ri1"]]],
+["2장 · 공세", "개활지", "거점까지 넓은 벌판이 펼쳐져 있습니다.", "두 번 정면 돌파했지만 모두 실패했습니다.", [["도랑을 따라 크게 우회한다", "M3 T2", "as2"], ["전차 뒤에 붙어 함께 전진한다", "V2 W2 T1", "ri2 tk1"], ["연막 지원을 요청해 시야를 가린다", "T3 S2 W1", "ra3"], ["후방에서 장거리 사격으로 엄호한다", "L3 S1", "sn2 mg2"], ["중간에 엄폐물과 전진 재투입 지점을 만든다", "E3 D1", "en3"]]],
+["2장 · 공세", "참호 돌파", "좁고 구불구불한 참호선을 뚫어야 합니다.", "모퉁이마다 적이 있을 수 있습니다.", [["화염으로 구간마다 쓸어낸다", "A4", "fl4"], ["수류탄을 던지고 연사 화기로 치고 든다", "A2 M2", "as3"], ["참호 입구를 잡고 나오는 적을 막는다", "D3 T1", "mg2 ri2"], ["참호 뒤쪽 증원로에 곡사 사격", "L2 S2", "mo3"], ["선두를 따라가며 분대를 살려 둔다", "S3 W3", "me3"]]],
+["2장 · 공세", "적 재투입 지점", "적이 거점 옆에서 끝없이 몰려옵니다.", "어딘가에 재투입 지점이 숨어 있습니다.", [["신호음을 따라 직접 찾아 부순다", "M3 A1 T2", "as3"], ["예상 위치에 포격이나 박격포를 퍼붓는다", "T2 L2 S1", "mo2 ra2"], ["저공으로 날며 적 집결을 찾아 때린다", "P3 T1", "pi3"], ["전차로 외곽을 돌며 압박한다", "V3 A1", "tk3"], ["적이 나오는 길에 거치 화기를 설치한다", "D3 E1", "mg3"]]],
+["2장 · 공세", "점령 직후", "방금 거점을 빼앗았습니다. 곧 반격이 옵니다.", "증원이 흩어져 도착하고 있습니다.", [["모래주머니와 철조망부터 두른다", "E3 D2", "en3"], ["거점 밖 길목에 나가 기다린다", "D2 T2 L1", "mg2 ri2"], ["부상자를 치료하고 분대를 추스른다", "S3 W3", "me3"], ["쉬지 않고 다음 거점으로 달린다", "A3 M3", "as3"], ["적 전차가 올 길에 지뢰와 화기를 준비한다", "V2 D2 T1", "at3"]]],
+["3장 · 방어", "공세 1분 전", "곧 적의 대규모 공세가 시작됩니다.", "방어 거점은 개방된 마을 광장입니다.", [["거점 외곽에 장애물을 설치한다", "E3 D2", "en3"], ["주 진입로를 비스듬히 보는 곳에 기관총 거치", "D3 S1", "mg3"], ["거점 밖 엄폐물에 분대원을 나눠 배치", "D2 T2 W1", "ri3"], ["뒤편에 재투입 지점과 구급 상자 준비", "S2 W3 E1", "me2 en1"], ["적 집결 예상 지점의 좌표를 미리 봐 둔다", "T3 L2", "ra2 mo2"]]],
+["3장 · 방어", "야간 같은 시야", "연기와 먼지로 앞이 거의 보이지 않습니다.", "발소리가 가까워집니다.", [["연사 화기를 들고 문 옆에서 맞는다", "A2 D2", "as3"], ["화염으로 진입로를 차단한다", "A2 D2", "fl3"], ["넓게 흩어져 각자 사선을 확보한다", "T2 D2", "ri3"], ["연기 밖 먼 위치로 빠져 다시 관측한다", "L3 T1", "sn3"], ["뒤에서 아군을 살리며 버틴다", "S3 W2", "me3"]]],
+["3장 · 방어", "적 저격", "적 저격수 때문에 아군의 발이 묶였습니다.", "총성은 들렸지만 위치는 불분명합니다.", [["섬광을 찾아 맞저격한다", "L3 T2", "sn3"], ["멀리 돌아 뒤를 급습한다", "M3 A2", "as3"], ["의심 지점에 박격포를 쏜다", "L2 T2", "mo3"], ["전차 주포로 의심 건물을 정리한다", "V3 A1", "tk3"], ["위치를 표시하고 연막 속에서 함께 이동한다", "W3 T2", "ri2 me1"]]],
+["3장 · 방어", "거점 함락 위기", "거점 안에 적이 이미 절반 들어왔습니다.", "남은 시간은 길지 않습니다.", [["정면으로 뛰어들어 되찾는다", "A4 M1", "as2 fl1"], ["외곽에서 들어오는 적의 줄기를 끊는다", "D2 T3", "mg2 ri1"], ["근처에 새 재투입 지점을 급히 만든다", "E2 S2 W2", "en3"], ["지원 포격의 위험을 계산해 요청한다", "T4 S1", "ra3"], ["쓰러지는 아군을 살려 머릿수를 유지한다", "S3 W3", "me3"]]],
+["3장 · 방어", "장기 방어", "방어선이 안정됐고 적의 공격이 뜸합니다.", "이 틈에 무엇을 할까요?", [["부서진 시설을 보수하고 다음 거점도 준비한다", "E4 W1", "en3"], ["탄약과 치료를 보급한다", "S4 W2", "me3"], ["먼 곳을 관측해 다음 공격 방향을 읽는다", "L3 T3", "sn3"], ["적 후방으로 몰래 나가 본다", "M3 A2", "as2"], ["차량이나 기체로 적을 먼저 두드린다", "V2 P2 A1", "tk2 pi2"]]],
+["3장 · 방어", "잠입한 적", "아군 재투입 지점 근처에서 수상한 총성이 납니다.", "적이 후방에 들어온 것 같습니다.", [["바로 달려가 처리한다", "M3 A2", "as3"], ["재투입 지점을 더 안전한 곳에 다시 짓는다", "E3 T1", "en3"], ["길목을 지키며 기다린다", "D3 T1", "ri2 mg1"], ["팀에 위치를 알리고 함께 수색한다", "W3 T2", "ri2 ra1"], ["부상자부터 확인한다", "S3 W2", "me3"]]],
+["4장 · 기갑 대응", "전차 접근", "적 전차가 아군 거점으로 다가옵니다.", "보병 몇 명이 뒤따르고 있습니다.", [["측면으로 돌아 대전차 화기를 쏜다", "V3 T2 M1", "at3"], ["내 전차를 투입해 승부한다", "V3 A2", "tk3"], ["공격기로 위에서 타격한다", "P3 V1", "pi3"], ["길목에 대전차포를 구축한다", "E3 V2 D1", "en2 at1"], ["따라오는 보병부터 잘라낸다", "T2 L2 D1", "ri2 mg1 sn1"]]],
+["4장 · 기갑 대응", "중전차", "정면에서는 뚫리지 않는 중전차가 나타났습니다.", "한 발로 끝낼 수 없는 상대입니다.", [["폭약을 들고 바짝 접근한다", "A3 M2 V1", "as2 at1"], ["궤도를 노려 발을 묶고 측면을 친다", "V3 T3", "at3"], ["약점이 보이는 각도로 내 전차를 옮긴다", "V4 T1", "tk3"], ["급강하 폭격을 시도한다", "P4 A1", "pi3"], ["위치를 표시하고 지원 화력을 모은다", "T3 W2 S1", "ra3"]]],
+["4장 · 기갑 대응", "전차 운용", "내 전차가 시가지 입구에 섰습니다.", "보병 지원은 아직 없습니다.", [["빠르게 광장까지 밀고 들어간다", "A3 V2", "tk2"], ["차체를 숨기고 보병을 기다린다", "V2 D2 W2", "tk3"], ["전차에서 내리기보다 먼 거리 사격 위치를 찾는다", "V2 L3", "tk2"], ["전차보다 내가 먼저 걸어서 길을 연다", "A2 M2", "as3"], ["무리하지 않고 대전차 위협을 확인해 표시한다", "T3 W2", "ri1 ra1 tk1"]]],
+["4장 · 기갑 대응", "아군 전차 호위", "아군 전차가 앞으로 나아가려 합니다.", "골목마다 대전차병이 숨을 수 있습니다.", [["앞서 달려 건물을 털어 준다", "A2 W2 M1", "as2 fl1"], ["뒤따르며 측면과 후방을 경계한다", "D2 W3", "ri3"], ["의심 창문에 제압 사격을 한다", "D2 S2 L1", "mg3"], ["적 대전차 화점에 박격포를 보낸다", "S2 T2 L2", "mo3"], ["나는 따로 움직이는 두 번째 전차를 맡는다", "V4", "tk3"]]],
+["4장 · 기갑 대응", "매복", "적 차량이 지나갈 길을 알아냈습니다.", "도착까지 잠깐의 여유가 있습니다.", [["길가에 숨어 측면을 노린다", "V3 T2 M1", "at4"], ["길 끝에 대전차포를 세운다", "E2 D2 V2", "en3"], ["전차를 지형 뒤에 숨긴다", "V3 D2", "tk3"], ["지뢰를 깔고 소총으로 하차 병력을 맞는다", "D2 T2", "ri2 at1"], ["좌표를 확인하고 포격 타이밍을 잰다", "T3 L1", "ra2 mo1"]]],
+["4장 · 기갑 대응", "숨은 대전차병", "전차를 노리는 적이 창고 안에 숨었습니다.", "아군 전차는 입구에서 기다리고 있습니다.", [["화염방사기로 창고 내부를 비운다", "A4 W1", "fl5"], ["수류탄과 연사 화기로 진입한다", "A2 M2", "as2"], ["전차 주포로 벽 너머를 때린다", "V3 D1", "tk2"], ["위치를 표시하고 박격포를 부른다", "T3 L2", "mo2 ra1"], ["출구를 겨누고 나오기를 기다린다", "D3 L1", "mg2 ri2"]]],
+["5장 · 지원과 항공", "하늘의 위협", "적 공격기가 거점을 반복해서 노립니다.", "아군 보병 피해가 커지고 있습니다.", [["전투기로 직접 격추한다", "P4 A1", "pi4"], ["대공포를 구축한다", "E3 D2 P1", "en3"], ["분대를 건물 안으로 대피시킨다", "D3 T1", "ri3"], ["거치 기관총으로 대공 사격을 한다", "D2 S2 P1", "mg3"], ["피해를 입은 아군부터 챙긴다", "S3 W2", "me3"]]],
+["5장 · 지원과 항공", "출격 판단", "항공기를 탈 수 있게 됐습니다. 우선 목표는?", "제공권은 아직 누구의 것도 아닙니다.", [["적 전투기와 공중전", "P4 A2", "pi4"], ["적 전차 타격", "P3 V2", "pi3"], ["지상 적을 표시해 아군에게 정보 제공", "P2 T2 W2", "pi2 ra1"], ["나는 지상에 남아 대공 화기를 만든다", "E3 D2", "en3"], ["나는 지상에서 보병과 함께 싸운다", "A1 W2 D1", "ri3"]]],
+["5장 · 지원과 항공", "화력 요청", "지원 화력을 한 번 쓸 수 있습니다.", "어디에 쓰겠습니까?", [["거점 바로 뒤의 적 증원 구역", "T3 L1 A1", "ra3"], ["아군이 건널 개활지에 연막", "T2 W3 S2", "ra3"], ["진격해 오는 전차 대열", "T2 V2 D1", "ra2 at1"], ["내 박격포로 계속 나눠 때린다", "L3 S2", "mo4"], ["지원보다 직접 돌입이 빠르다", "A3 M1", "as2"]]],
+["5장 · 지원과 항공", "박격포 자리", "간접 사격에 좋은 위치를 두 곳 찾았습니다.", "가까운 곳은 정확하지만 위험합니다.", [["위험해도 가까이에서 빠르게 쏜다", "A2 L1 M1", "mo2 as1"], ["멀고 안전한 곳에서 오래 지원한다", "L3 D2", "mo3"], ["쏘고 옮기기를 반복한다", "M2 T2 L2", "mo3"], ["관측해 줄 아군 근처에 자리 잡는다", "W3 T2", "mo2 ra1"], ["곡사보다 직접 보고 쏘는 편이 좋다", "L2 A1", "sn2 mg1"]]],
+["5장 · 지원과 항공", "보급난", "아군의 탄약과 체력이 바닥나고 있습니다.", "전선은 겨우 유지 중입니다.", [["탄약 상자를 짓는다", "E3 S3", "en3"], ["구급 상자를 놓고 치료한다", "S4 W2", "me3"], ["적의 무기를 주워 계속 싸운다", "A2 M2", "as2 ri1"], ["한 발씩 아껴 정확히 쏜다", "L2 T2 D1", "sn2 ri2"], ["포격 지원으로 시간을 번다", "T3 S1", "ra3"]]],
+["5장 · 지원과 항공", "AI 분대원", "분대원에게 주로 내리는 지시는?", "직접 조종하는 병사는 한 명뿐입니다.", [["나를 바짝 따라 돌입", "A2 M2", "as2 fl1"], ["이 지점을 방어", "D3 T1", "mg2 ri2"], ["넓게 퍼져 각자 사선 확보", "T3 L1", "ri2 sn1"], ["안전한 후방 대기", "L2 T1 D1", "mo2 sn1"], ["상황마다 병사를 바꿔 직접 조작", "T3 M2 W1", "ri1 ra1 me1"]]],
+["6장 · 결전과 복기", "전황 위기", "거점을 잃고 아군 증원이 빠르게 줄고 있습니다.", "아직 뒤집을 기회는 있습니다.", [["가장 약한 적 거점을 기습한다", "A2 M3 T1", "as3"], ["남은 거점을 요새화해 시간을 번다", "E3 D2", "en2 mg1"], ["적 집결지를 골라 포격한다", "T4 S1", "ra3"], ["전차로 반격의 선두에 선다", "V3 A2", "tk3"], ["치료해서 반격 병력을 유지한다", "S3 W3", "me3"], ["침착하게 합류해 함께 버틴다", "D2 W2 T1", "ri3"]]],
+["6장 · 결전과 복기", "승부처", "마지막 거점, 남은 증원이 거의 없습니다.", "이번 한 번으로 결정됩니다.", [["한 번에 몰아치는 총돌격", "A4 M1", "as2 fl1"], ["은밀한 위치에서 핵심 적만 제거", "L3 T2", "sn3"], ["한 명도 헛되이 잃지 않게 관리", "S2 W2 T2", "me2 ri1"], ["연막과 포격을 맞춰 동시에 진입", "T3 W2 S1", "ra3"], ["기갑이나 항공 전력으로 결판", "V2 P2 A1", "tk2 pi2"]]],
+["6장 · 결전과 복기", "가장 짜릿한 거리", "당신이 가장 자신 있는 교전 거리는?", "솔직하게 고르세요.", [["숨소리가 들리는 실내", "A3 M1", "as2 fl1"], ["길 하나를 사이에 둔 중거리", "T2 D1 M1", "ri3"], ["조준경 너머의 먼 거리", "L4", "sn3"], ["적이 보이지 않는 곡사 거리", "L2 T2 S1", "mo3"], ["수천 미터 상공", "P4", "pi3"], ["포탑 너머 전차전 거리", "V4", "tk3"]]],
+["6장 · 결전과 복기", "못 참는 상황", "팀에서 가장 거슬리는 공백은?", "하나만 해결할 수 있습니다.", [["재투입 지점이 없다", "E3 W3", "en3"], ["적 전차를 아무도 상대하지 않는다", "V3 T1 W1", "at3"], ["적 공격기가 마음껏 난다", "P3 D1", "pi3 en1"], ["아무도 거점에 들어가지 않는다", "A3 W1", "as2 fl1"], ["지원 화력이 없다", "S3 T2", "ra2 mo2"]]],
+["6장 · 결전과 복기", "최고의 순간", "언제 가장 뿌듯한가요?", "전투가 끝난 뒤 떠오르는 장면입니다.", [["내 재투입 지점에서 아군이 쏟아질 때", "E3 W2", "en3"], ["적 전차가 불타오를 때", "V3 T1", "at2 tk2"], ["건물을 홀로 비워냈을 때", "A3", "fl3"], ["먼 거리의 한 발이 명중할 때", "L3", "sn3"], ["살린 분대가 거점을 지켜낼 때", "S3 W3 D1", "me3"], ["적 기체를 격추했을 때", "P4", "pi3"]]],
+["6장 · 결전과 복기", "전투 복기", "다음 전투를 위해 돌아보는 것은?", "한 가지만 고릅니다.", [["내가 쓰러진 위치와 우회로", "M3 T2", "as2 ri1"], ["재투입 지점과 시설의 위치", "E3 T2", "en3"], ["사선과 사격 위치", "L2 D2 T1", "mg2 sn1"], ["지원 요청의 타이밍", "T3 S2", "ra2 mo1"], ["팀이 이겼는지, 내가 도움이 됐는지", "W4 S2", "me2 ri1"]]]
+];
+
+/* ===== 6. 점수 계산 ===== */
+const parse = s => Object.fromEntries(s.split(" ").map(x => [x.match(/^\D+/)[0], +x.match(/\d+$/)[0]]));
+const DATA = QUESTIONS.map(([ch,tag,text,detail,opts]) => ({ch,tag,text,detail,opts:opts.map(([label,t,c]) => ({label,t:parse(t),c:parse(c)}))}));
+const sum = a => a.reduce((x,y) => x+y, 0);
+const norm = w => Math.sqrt(sum(Object.values(w).map(v => v*v)));
+const dot = (w,t) => sum(Object.entries(w).map(([k,v]) => v*(t[k]||0)));
+
+/* 선택지 하나의 점수를, 무작위 응답의 평균·표준편차와 비교(z 점수).
+   특정 병과가 질문 구성 때문에 유리해지는 것을 막는다. */
+function zScore(answers, value){
+  let got=0, mean=0, variance=0;
+  DATA.forEach((q,i) => {
+    const v = q.opts.map(value), m = sum(v)/v.length;
+    got += v[answers[i]]; mean += m;
+    variance += sum(v.map(x => (x-m)**2))/v.length;
+  });
+  return variance ? (got-mean)/Math.sqrt(variance) : 0;
+}
+
+function analyze(answers){
+  const picked = answers.map((a,i) => DATA[i].opts[a]);
+  // 성향 백분율: 얻은 점수 / 얻을 수 있었던 최대 점수
+  const traits = {}, traitZ = {};
+  KEYS.forEach(k => {
+    const max = sum(DATA.map(q => Math.max(...q.opts.map(o => o.t[k]||0))));
+    traits[k] = Math.round(sum(picked.map(o => o.t[k]||0))/max*100);
+    traitZ[k] = zScore(answers, o => o.t[k]||0);
+  });
+  // 병과: 직접 병과 점수(65%) + 병과별 성향 가중치(35%)
+  // 답변 조합: 화염 선택지는 돌격 성향과 겹치므로, 화염을 일관되게 고르면 가산
+  const flameQ = DATA.map((q,i) => [q,i]).filter(([q]) => q.opts.some(o => o.c.fl>=3));
+  const flameShare = flameQ.filter(([q,i]) => q.opts[answers[i]].c.fl>=3).length / flameQ.length;
+  const ranking = Object.keys(CLASSES).map(id => {
+    const w = CLASSES[id].w;
+    const direct = zScore(answers, o => o.c[id]||0);
+    const fit = zScore(answers, o => dot(w,o.t)/norm(w));
+    const main = Object.keys(w).sort((a,b) => w[b]-w[a])[0];
+    return {id, score:direct*.65+fit*.35 + (id==="fl" && flameShare>=.75 ? 1.2 : 0), tie:traitZ[main],
+      count:picked.filter(o => o.c[id]).length,
+      late:sum(picked.map((o,i) => (o.c[id]||0)*i))};
+  // 동점: 주 성향 → 선택 횟수 → 후반 답변 비중
+  }).sort((a,b) => (Math.abs(b.score-a.score)>1e-9 ? b.score-a.score : 0) || b.tie-a.tie || b.count-a.count || b.late-a.late);
+
+  const styles = Object.keys(STYLES).map(id => ({...STYLES[id], z:zScore(answers, o => dot(STYLES[id].w,o.t))}))
+    .sort((a,b) => b.z-a.z);
+  // 뚜렷하게 튀는 성향이 없으면 균형형
+  const balanced = styles[0].z < 1.0;
+  const style = balanced ? BALANCED : styles[0];
+  const second = balanced ? styles[0] : styles[1];
+
+  const gap = ranking[0].score - ranking[1].score;
+  const clarity = ranking[0].score + gap;
+  const grade = clarity>=5 ? "S" : clarity>=3.5 ? "A" : clarity>=2.2 ? "B" : "C";
+
+  // 일치도(상대 지표): 표시용
+  ranking.forEach(r => r.match = Math.max(35, Math.min(98, Math.round(60 + r.score*8))));
+
+  return {answers, traits, traitZ, ranking, style, second, balanced, grade,
+    top:Object.keys(TRAITS).sort((a,b) => traitZ[b]-traitZ[a]).slice(0,3),
+    low:Object.keys(TRAITS).sort((a,b) => traitZ[a]-traitZ[b]).slice(0,2),
+    lineup:buildLineup(ranking, traits)};
+}
+
+/* 5개 분대: 주력 + 차순위 + 보완. 공병과 기갑/항공은 반드시 포함 */
+function buildLineup(ranking){
+  const first = ranking[0].id, second = ranking[1].id;
+  const list = [...new Set([first, second, ...PARTNERS[first]])].slice(0,5);
+  const ensure = (ok, id, slot) => { if(!list.some(ok)) list[slot] = id; };
+  ensure(x => x==="en", "en", 4);
+  const score = id => ranking.find(r => r.id===id).score;
+  ensure(x => x==="tk"||x==="pi", score("pi")>score("tk") ? "pi" : "tk", 3);
+  return list.map((id,i) => ({id, ...SQUADS[id],
+    tag: i===0 ? "주력" : id===second ? "차선" : i===4 ? "예비·교체" : "보완",
+    why: i===0 ? `분석 1순위 병과(${CLASSES[id].name})를 직접 살리는 핵심 분대`
+       : id===second ? `두 번째 적성(${CLASSES[id].name})을 활용해 선택 폭을 넓힘`
+       : ROSTER_WHY[id]}));
+}
+
+const GRADE_TEXT = {S:"매우 뚜렷한 성향",A:"뚜렷한 성향",B:"방향이 보이는 성향",C:"여러 역할에 고른 성향"};
+function describe(r){
+  const c = CLASSES[r.ranking[0].id];
+  return `${c.desc} 답변에서는 특히 ${r.top.map(k => TRAITS[k]).join(", ")} 쪽 선택이 두드러졌습니다.`;
+}
+function overall(r){
+  return `당신의 전장 성향은 '${r.style.name}'이며, 보조 성향은 '${r.second.name}'입니다. `
+    + (r.balanced ? "한 가지 방식에 치우치지 않고 상황에 따라 역할을 바꾸는 편입니다. " : "")
+    + `상대적으로 ${r.low.map(k => TRAITS[k]).join(", ")} 관련 선택은 적었습니다.`;
+}
+
+function toText(r){
+  const c = CLASSES[r.ranking[0].id];
+  const L = ["[ENLISTED 전투 성향 분석 보고서]","",
+    `최종 추천 병과: ${c.name} (${c.en})`,
+    `성향 선명도 등급: ${r.grade} - ${GRADE_TEXT[r.grade]}`,
+    `전투 스타일: ${r.style.name} / 보조: ${r.second.name}`,
+    `차순위 병과: ${r.ranking.slice(1,3).map(x => CLASSES[x.id].name).join(", ")}`,
+    "","■ 성향 분석",describe(r),overall(r),"",
+    "■ 성향 점수", ...KEYS.map(k => `- ${TRAITS[k]}: ${r.traits[k]}`),
+    "","■ 추천 부대 편성"];
+  r.lineup.forEach((s,i) => L.push(`${i+1}. [${s.tag}] ${s.name}`,`   이유: ${s.why}`,`   임무: ${s.mission}`,`   병력: ${s.comp}`,`   역할: ${s.role}`));
+  L.push("","■ 장점",...c.pros.map(x => "- "+x),"","■ 약점",...c.cons.map(x => "- "+x),
+    "","■ 추천 플레이 스타일",c.style,"","■ 커뮤니티 실전 팁 (패치에 따라 다를 수 있음)",...TIPS[r.ranking[0].id].map(x => "- "+x),"","■ 추천 전투 전략",...r.style.plan.map((x,i) => `${i+1}. ${x}`),
+    "","※ 분대 슬롯과 병과는 진영, 연구 단계, 업그레이드, 업데이트에 따라 다를 수 있습니다.");
+  return L.join("\n");
+}
+
+/* ===== 7. 화면 ===== */
+const $ = id => document.getElementById(id);
+let current = 0, answers = Array(DATA.length).fill(null), timer = null, result = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id===id));
+  window.scrollTo(0,0);
+}
+function renderQuestion(){
+  clearTimeout(timer);
+  const q = DATA[current];
+  $("qNum").textContent = `작전 ${String(current+1).padStart(2,"0")} / ${DATA.length}`;
+  $("qTag").textContent = q.tag;
+  $("chapter").textContent = q.ch;
+  $("qDetail").textContent = q.detail;
+  $("qText").textContent = q.text;
+  $("options").replaceChildren(...q.opts.map((o,i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = `<b>${i+1}</b><span></span>`;
+    b.lastChild.textContent = o.label;
+    b.onclick = () => select(i);
+    return b;
+  }));
+  updateState();
+}
+function updateState(){
+  const done = answers.filter(a => a!==null).length;
+  const pct = Math.round(done/DATA.length*100);
+  $("qDone").textContent = `답변 ${done}건 · ${pct}%`;
+  $("fill").style.width = pct+"%";
+  $("progress").setAttribute("aria-valuenow", pct);
+  [...$("options").children].forEach((b,i) => {
+    b.classList.toggle("sel", answers[current]===i);
+    b.setAttribute("aria-pressed", answers[current]===i);
+  });
+  $("prevBtn").disabled = current===0;
+  $("nextBtn").disabled = answers[current]===null;
+  $("nextBtn").textContent = current===DATA.length-1 ? "결과 확인 ▶" : "다음 질문 ▶";
+}
+function select(i){
+  clearTimeout(timer);
+  answers[current] = i;
+  updateState();
+  // 마지막 질문은 사용자가 직접 결과 버튼을 누른다
+  if($("autoNext").checked && current<DATA.length-1) timer = setTimeout(next, 450);
+}
+function next(){
+  clearTimeout(timer);
+  if(answers[current]===null) return;
+  if(current<DATA.length-1){ current++; renderQuestion(); $("qText").focus({preventScroll:true}); window.scrollTo(0,0); return; }
+  const missing = answers.indexOf(null);
+  if(missing>-1){ current = missing; renderQuestion(); toast("답하지 않은 질문이 있습니다."); return; }
+  result = analyze(answers);
+  renderResult(result);
+  show("result");
+}
+function prev(){ if(current>0){ current--; renderQuestion(); } }
+function restart(){
+  const any = answers.some(a => a!==null);
+  if(any && !confirm("모든 답변을 지우고 처음부터 시작할까요?")) return;
+  clearTimeout(timer);
+  answers = Array(DATA.length).fill(null); current = 0; result = null;
+  $("manual").style.display = "none";
+  show("start");
+}
+
+function radar(t){
+  const pt = (i,r) => { const a = Math.PI*2*i/KEYS.length - Math.PI/2; return [170+Math.cos(a)*r, 160+Math.sin(a)*r]; };
+  const poly = f => KEYS.map((k,i) => pt(i,f(k)).map(n => n.toFixed(1)).join(",")).join(" ");
+  const top = Math.max(50, ...Object.values(t));
+  return `<svg class="chart" viewBox="0 0 340 320" role="img" aria-label="성향 레이더 차트">
+  ${[30,60,90,115].map(r => `<polygon points="${poly(() => r)}" fill="none" stroke="#6b5d3a" stroke-opacity=".5"/>`).join("")}
+  <polygon points="${poly(k => 115*t[k]/top)}" fill="#4b5320" fill-opacity=".55" stroke="#8f2d1f" stroke-width="2.5"/>
+  ${KEYS.map((k,i) => { const [x,y] = pt(i,137); return `<text x="${x}" y="${y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="#25221a">${TRAITS[k].replace(" 선호","").replace(" 능력","")}</text>`; }).join("")}
+  </svg>`;
+}
+
+function renderResult(r){
+  const c = CLASSES[r.ranking[0].id];
+  const li = a => a.map(x => `<li>${x}</li>`).join("");
+  $("report").innerHTML = `
+  <section class="paper cover">
+    <span class="stamp">기밀 · 작전 분석 보고서</span>
+    <p class="mono" style="margin-top:16px">1. 최종 추천 병과</p>
+    <h2>${c.name}</h2><p class="mono">${c.en.toUpperCase()}</p>
+    <div class="grade" aria-label="등급 ${r.grade}">${r.grade}</div>
+    <p><b>2. 전투 성향 등급 ${r.grade}</b> · ${GRADE_TEXT[r.grade]}</p>
+    <p class="note">등급은 실력이 아니라 성향이 얼마나 한쪽으로 뚜렷한지를 뜻합니다.</p>
+    <div class="tags"><span>${r.style.name}</span><span>보조: ${r.second.name}</span></div>
+  </section>
+  <section class="paper">
+    <h3>3. 성향 분석</h3>
+    <p>${describe(r)}</p><p style="margin-top:8px">${overall(r)}</p>
+    <div class="two" style="margin-top:18px">
+      <div>${radar(r.traits)}</div>
+      <div>${KEYS.map(k => `<div class="meter"><span>${TRAITS[k]}</span><div><i style="width:${r.traits[k]}%"></i></div><b>${r.traits[k]}</b></div>`).join("")}</div>
+    </div>
+    <h4 style="margin-top:16px">병과 적성 상위 3</h4>
+    ${r.ranking.slice(0,3).map(x => `<div class="meter"><span>${CLASSES[x.id].name}</span><div><i style="width:${x.match}%"></i></div><b>${x.match}</b></div>`).join("")}
+    <p class="note">점수는 이 테스트 안에서의 상대 지표입니다.</p>
+  </section>
+  <section class="paper">
+    <h3>4. 추천 부대 편성 · 5. 분대 구성</h3>
+    ${r.lineup.map((s,i) => `<article class="squad"><header><span>${i+1}분대 · ${s.name}</span><span>${s.tag}</span></header>
+      <dl><dt>추천 이유</dt><dd>${s.why}</dd><dt>주요 임무</dt><dd>${s.mission}</dd><dt>병력 구성</dt><dd>${s.comp}</dd><dt>부대 내 역할</dt><dd>${s.role}</dd></dl></article>`).join("")}
+    <p class="note">편성 슬롯이 4개라면 '예비·교체' 분대를 빼세요. 분대 슬롯, 인원, 병과는 진영·전투 등급·연구 단계·업그레이드·업데이트에 따라 다르므로 게임 내 편성 화면을 기준으로 맞추세요.</p>
+  </section>
+  <section class="paper two">
+    <div><h3>6. 전장에서의 장점</h3><ul>${li(c.pros)}</ul></div>
+    <div><h3>7. 주의할 약점</h3><ul>${li(c.cons)}</ul></div>
+  </section>
+  <section class="paper">
+    <h3>8. 추천 플레이 스타일</h3>
+    <p>${c.style}</p>
+    <h4 style="margin:16px 0 8px">커뮤니티 실전 팁</h4>
+    <ul>${li(TIPS[r.ranking[0].id])}</ul>
+    <p class="note">플레이어 가이드를 요약한 것으로 공식 수치가 아니며 패치에 따라 달라질 수 있습니다.</p>
+    <h4 style="margin:16px 0 8px">추천 전투 전략 · ${r.style.name}</h4>
+    <ol>${li(r.style.plan)}</ol>
+  </section>`;
+}
+
+/* ===== 8. 복사 · 저장 ===== */
+let toastTimer;
+function toast(msg){
+  $("toast").textContent = msg; $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 2600);
+}
+async function copyResult(){
+  const text = toText(result), box = $("manual");
+  try{ await navigator.clipboard.writeText(text); toast("결과를 복사했습니다."); return; }catch(e){}
+  // 로컬 파일 등 클립보드 API가 막힌 환경의 대체 방법
+  box.value = text; box.style.display = "block"; box.focus(); box.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  if(ok){ box.style.display = "none"; toast("결과를 복사했습니다."); }
+  else toast("아래 선택된 글을 직접 복사해 주세요.");
+}
+function saveResult(){
+  const blob = new Blob(["\ufeff"+toText(result).replace(/\n/g,"\r\n")], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "enlisted_result.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("텍스트 파일 저장을 요청했습니다.");
+}
+
+/* ===== 9. 이벤트 ===== */
+$("qCount").textContent = DATA.length;
+$("startBtn").onclick = () => { show("test"); renderQuestion(); };
+$("prevBtn").onclick = prev;
+$("nextBtn").onclick = next;
+$("resetBtn").onclick = restart;
+$("againBtn").onclick = restart;
+$("reviewBtn").onclick = () => { current = 0; $("manual").style.display = "none"; show("test"); renderQuestion(); };
+$("copyBtn").onclick = copyResult;
+$("saveBtn").onclick = saveResult;
+$("autoNext").onchange = () => clearTimeout(timer);
+document.addEventListener("keydown", e => {
+  if(!$("test").classList.contains("on") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = Number(e.key);
+  if(n>=1 && n<=DATA[current].opts.length) select(n-1);
+});
+</script>
+</body>
+</html>
